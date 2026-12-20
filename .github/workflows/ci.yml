@@ -1,0 +1,137 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+# A newer push to a pull request supersedes its run in progress; runs on main
+# and on tags always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint, formatting and the tests that need no OpenCASCADE. The OCC bindings
+  # are stubbed here, so every test that needs the real kernel skips by design;
+  # the real-kernel job below is the one that runs them.
+  plain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
+        with:
+          # No lock file is committed, so there is no key to cache on.
+          enable-cache: false
+      - run: uv run --extra dev --extra service ruff check
+      - run: uv run --extra dev --extra service ruff format --check
+      - run: uv run --extra dev --extra service pytest -q
+      - name: Nothing in the tree that must not be published
+        run: tools/prepublish_check.sh --tree-only
+
+  # The whole suite against the real kernel. Zero skips is the contract here: a
+  # skipped test would mean the kernel or a sample model was missing and the
+  # job proved less than it claims.
+  real-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167  # v3
+        with:
+          environment-file: environment.yml
+          activate-environment: step2forge
+          miniforge-version: latest
+          channel-priority: strict
+      - name: Install the package without touching the conda packages
+        run: pip install --no-deps -e .
+      - name: Assert the real OCCT binding is in use
+        run: |
+          python - <<'PY'
+          import OCC.Core.STEPCAFControl as m
+          assert not getattr(m, "__stub__", False), "stub bindings, not OCCT"
+          assert m.__file__, "no OCCT binding file"
+          print("OCCT binding:", m.__file__)
+          PY
+      - name: Test against the real kernel
+        run: |
+          set -o pipefail
+          pytest -v -rs | tee occt.log
+      - name: Fail on any skipped test
+        run: |
+          if grep -E 'pythonocc-core \(OCCT\) not installed|sample model not present' occt.log; then
+            echo "::error::a test skipped for a missing kernel or sample model"
+            exit 1
+          fi
+          if grep -E '^=+ .*[0-9]+ skipped|^SKIPPED \[' occt.log; then
+            echo "::error::this job runs the suite with zero skips"
+            exit 1
+          fi
+
+  # Build the service image on every run; push it only for a v* tag.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
+      - name: Build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: step2forge:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the built image
+        run: |
+          docker run -d --rm -p 8100:8100 --name s2f step2forge:ci
+          for _ in $(seq 1 30); do
+            curl -sf localhost:8100/health && break
+            sleep 2
+          done
+          curl -sf localhost:8100/health
+          curl -sf -F file=@models/flat_blank_plate_in.step localhost:8100/extract -o extract.json
+          head -c 200 extract.json
+          echo
+          grep -q '"unit":"in"' extract.json
+          docker stop s2f
+      - name: Version of the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          tags="ghcr.io/modullar/step2forge:$version"
+          # A pre-release (v0.2.0-rc1) never moves :latest.
+          case "$version" in
+            *-*) ;;
+            *) tags="$tags,ghcr.io/modullar/step2forge:latest" ;;
+          esac
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - name: Log in to ghcr.io
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8  # v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.version.outputs.tags }}
+          cache-from: type=gha

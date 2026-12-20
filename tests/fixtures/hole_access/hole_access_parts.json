@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "source_file": "hole_access_parts.step",
+  "unit": "mm",
+  "unit_source": "explicit",
+  "rows": [
+    {
+      "level": 0,
+      "component": "HoleAccessParts",
+      "parent": "",
+      "quantity": 1,
+      "net_volume_cm3": 101.7773231975853,
+      "material": null,
+      "net_mass_kg": null,
+      "notes": [
+        "rolled mass incomplete (a sub-part lacks mass/density)"
+      ],
+      "geometry": null
+    },
+    {
+      "level": 1,
+      "component": "HA-OneSide",
+      "parent": "HoleAccessParts",
+      "quantity": 1,
+      "net_volume_cm3": 23.445508896641396,
+      "material": null,
+      "net_mass_kg": null,
+      "notes": [
+        "no material in CAD"
+      ],
+      "geometry": {
+        "bbox_cm": [
+          6.000000020000001,
+          4.000000020000001,
+          1.0000000199999999
+        ],
+        "fill_ratio": 0.9768961763479994,
+        "surface_area_cm2": 71.83274303737981,
+        "sa_to_vol": 3.063816757147462,
+        "face_type_histogram": {
+          "plane": 10,
+          "cylinder": 4,
+          "cone": 0,
+          "sphere": 0,
+          "torus": 0,
+          "bspline": 0,
+          "other": 0
+        },
+        "uniform_thickness": false,
+        "est_thickness_cm": 0.6527805539721904,
+        "hole_count": 4,
+        "notes": [],
+        "cut_length_cm": 20.0,
+        "flat_face_area_cm2": 24.000000000000004,
+        "blank_thickness_cm": 0.9768962040267247,
+        "hole_groups": [
+          {
+            "diameter_mm": 5.0,
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "directions": [
+              "+Z"
+            ],
+            "direction_vectors": [
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "quantity": 3,
+            "through": false,
+            "depth_mm": 6.0
+          },
+          {
+            "diameter_mm": 8.0,
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "directions": [
+              "+Z"
+            ],
+            "direction_vectors": [
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "quantity": 1,
+            "through": false,
+            "depth_mm": 4.0
+          }
+        ]
+      }
+    },
+    {
+      "level": 1,
+      "component": "HA-TwoSideBlind",
+      "parent": "HoleAccessParts",
+      "quantity": 1,
+      "net_volume_cm3": 47.32141598682471,
+      "material": null,
+      "net_mass_kg": null,
+      "notes": [
+        "no material in CAD"
+      ],
+      "geometry": {
+        "bbox_cm": [
+          6.000000020000001,
+          4.000000020000001,
+          2.0000000200000003
+        ],
+        "fill_ratio": 0.985862814984696,
+        "surface_area_cm2": 92.52389342116942,
+        "sa_to_vol": 1.9552224186810057,
+        "face_type_histogram": {
+          "plane": 9,
+          "cylinder": 3,
+          "cone": 0,
+          "sphere": 0,
+          "torus": 0,
+          "bspline": 0,
+          "other": 0
+        },
+        "uniform_thickness": false,
+        "est_thickness_cm": 1.022901528179695,
+        "hole_count": 3,
+        "notes": [],
+        "cut_length_cm": 21.884955592153876,
+        "flat_face_area_cm2": 23.717256661176926,
+        "blank_thickness_cm": 1.995231432659146,
+        "hole_groups": [
+          {
+            "diameter_mm": 6.0,
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "directions": [
+              "+Z"
+            ],
+            "direction_vectors": [
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "quantity": 2,
+            "through": false,
+            "depth_mm": 8.0
+          },
+          {
+            "diameter_mm": 6.0,
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "directions": [
+              "-Z"
+            ],
+            "direction_vectors": [
+              [
+                0.0,
+                0.0,
+                -1.0
+              ]
+            ],
+            "quantity": 1,
+            "through": false,
+            "depth_mm": 8.0
+          }
+        ]
+      }
+    },
+    {
+      "level": 1,
+      "component": "HA-ThroughPlusBlind",
+      "parent": "HoleAccessParts",
+      "quantity": 1,
+      "net_volume_cm3": 31.0103983141192,
+      "material": null,
+      "net_mass_kg": null,
+      "notes": [
+        "no material in CAD"
+      ],
+      "geometry": {
+        "bbox_cm": [
+          4.000000020000001,
+          4.000000020000001,
+          2.0000000200000003
+        ],
+        "fill_ratio": 0.9690749279347259,
+        "surface_area_cm2": 68.14690230273885,
+        "sa_to_vol": 2.197550047969271,
+        "face_type_histogram": {
+          "plane": 7,
+          "cylinder": 2,
+          "cone": 0,
+          "sphere": 0,
+          "torus": 0,
+          "bspline": 0,
+          "other": 0
+        },
+        "uniform_thickness": false,
+        "est_thickness_cm": 0.9101044146176217,
+        "hole_count": 2,
+        "notes": [],
+        "cut_length_cm": 17.884955592153876,
+        "flat_face_area_cm2": 15.717256661176918,
+        "blank_thickness_cm": 1.9730159647209784,
+        "hole_groups": [
+          {
+            "diameter_mm": 6.0,
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "directions": [
+              "+Z",
+              "-Z"
+            ],
+            "direction_vectors": [
+              [
+                0.0,
+                0.0,
+                1.0
+              ],
+              [
+                0.0,
+                0.0,
+                -1.0
+              ]
+            ],
+            "quantity": 1,
+            "through": true,
+            "depth_mm": null
+          },
+          {
+            "diameter_mm": 12.0,
+            "axis": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "directions": [
+              "+Z"
+            ],
+            "direction_vectors": [
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "quantity": 1,
+            "through": false,
+            "depth_mm": 5.0
+          }
+        ]
+      }
+    }
+  ],
+  "rollup": [
+    {
+      "component": "HA-OneSide",
+      "kind": "part",
+      "total_qty": 1,
+      "unit_net_volume_cm3": 23.445508896641396,
+      "unit_net_mass_kg": null,
+      "material": null
+    },
+    {
+      "component": "HA-TwoSideBlind",
+      "kind": "part",
+      "total_qty": 1,
+      "unit_net_volume_cm3": 47.32141598682471,
+      "unit_net_mass_kg": null,
+      "material": null
+    },
+    {
+      "component": "HA-ThroughPlusBlind",
+      "kind": "part",
+      "total_qty": 1,
+      "unit_net_volume_cm3": 31.0103983141192,
+      "unit_net_mass_kg": null,
+      "material": null
+    },
+    {
+      "component": "HoleAccessParts",
+      "kind": "assembly",
+      "total_qty": 1,
+      "unit_net_volume_cm3": 101.7773231975853,
+      "unit_net_mass_kg": null,
+      "material": null
+    }
+  ]
+}

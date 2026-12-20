@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "step2forge"
+version = "0.1.0"
+description = "STEP assemblies in, a bill of materials and per-part geometry out."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "LoopForge Lab" }]
+keywords = [
+    "STEP", "ISO 10303", "CAD", "bill of materials", "BOM", "assembly",
+    "OpenCASCADE", "geometry", "manufacturing",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+# pythonocc-core is conda-only, so it is not a pip dependency; see environment.yml.
+dependencies = []
+
+[project.urls]
+Homepage = "https://loopforgelab.com"
+Repository = "https://github.com/modullar/step2forge"
+Issues = "https://github.com/modullar/step2forge/issues"
+Changelog = "https://github.com/modullar/step2forge/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/modullar/step2forge/blob/main/docs/output-schema.md"
+
+[project.optional-dependencies]
+service = ["fastapi", "uvicorn", "python-multipart"]
+xlsx = ["openpyxl"]
+dev = ["pytest", "httpx", "ruff"]
+
+[project.scripts]
+step2forge = "step2forge.step_bom:main"
+step2forge-ops = "step2forge.ops:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+step2forge = ["data/*.csv"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

@@ -1,0 +1,9 @@
+# The source distribution carries everything needed to run the test suite
+# (both lanes) and to build the Docker image; the wheel is the package alone.
+include LICENSE NOTICE README.md CHANGELOG.md CONTRIBUTING.md
+include Dockerfile environment.yml
+graft docs
+graft models
+graft tests
+graft tools
+global-exclude __pycache__ *.py[cod] .DS_Store

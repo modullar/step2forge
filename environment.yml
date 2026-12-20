@@ -1,0 +1,12 @@
+name: step2forge
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pythonocc-core=7.8.1   # OCCT bindings; conda-forge is the official channel
+  - openpyxl
+  - pytest
+  - fastapi
+  - uvicorn
+  - python-multipart
+  - httpx

@@ -1,0 +1,34 @@
+grade,density_kg_m3
+# Editable material/grade -> density (kg/m3) lookup used to compute net mass.
+# Lookup is case-insensitive on the `grade` column and matched against the
+# material NAME read from the CAD file. If a material is absent here, mass is
+# left blank and flagged in Notes -- density is NEVER guessed.
+# Add your own grades freely; lines starting with '#' are ignored.
+S235,7850
+S275,7850
+S355,7850
+Steel,7850
+1.0038,7850
+SS304,8000
+SS316,8000
+304,8000
+316,8000
+Stainless Steel,8000
+AlMg3,2670
+AlMgSi1,2700
+Aluminium,2700
+Aluminum,2700
+6061,2700
+7075,2810
+Brass,8500
+Copper,8960
+Titanium,4500
+Ti6Al4V,4430
+Cast Iron,7200
+ABS,1040
+PA6,1140
+Nylon,1140
+POM,1410
+PEEK,1320
+PMMA,1180
+PTFE,2200
