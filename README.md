@@ -7,7 +7,7 @@ STEP assemblies in, a bill of materials and per-part geometry out.
 
 ![The bearing-block sample assembly with its five parts numbered, beside the bill of materials step2forge reads from it: seven rows with quantities and volumes](docs/images/hero.svg)
 
-<!-- try-it link: added when the hosted page is live -->
+**Try it in the browser, no install: [loopforgelab.com/step2forge](https://loopforgelab.com/step2forge/)**. Drop a STEP file and see its bill of materials, the 3D model and each part's geometry.
 
 step2forge reads a STEP file, walks its assembly tree and measures every part
 with the OpenCASCADE kernel. It returns the bill of materials with quantities,
@@ -369,6 +369,14 @@ STEP2FORGE_CHILD_MEMORY_MB=2048                  # one file cannot take the host
 STEP2FORGE_BODY_TIMEOUT_S=120                    # a stalled upload releases its place
 STEP2FORGE_MAX_GLB_MB=50                         # bounds the response a visitor can ask for
 ```
+
+- **With a memory limit, set the maths library to one thread.** On a host
+  with many cores, OpenBLAS reserves memory per core at start-up and every
+  read fails under `STEP2FORGE_CHILD_MEMORY_MB` (`OpenBLAS error: Memory
+  allocation still failed`). Set `OPENBLAS_NUM_THREADS=1` and
+  `OMP_NUM_THREADS=1`; `MALLOC_ARENA_MAX=2` keeps glibc's own reservations
+  small as well. Seen on a 2048 MB limit on x86_64; the hosted page runs
+  with all three.
 
 - **The proxy hop count must be right.** Too low and every visitor shares the
   proxy's address; too high and a visitor can fake `X-Forwarded-For`. To
