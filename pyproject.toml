@@ -38,12 +38,14 @@ Documentation = "https://github.com/modullar/step2forge/blob/main/docs/output-sc
 
 [project.optional-dependencies]
 service = ["fastapi", "uvicorn", "python-multipart"]
+mcp = ["mcp>=2.4,<3", "httpx", "fastapi", "python-multipart"]
 xlsx = ["openpyxl"]
 dev = ["pytest", "httpx", "ruff"]
 
 [project.scripts]
 step2forge = "step2forge.step_bom:main"
 step2forge-ops = "step2forge.ops:main"
+step2forge-mcp = "step2forge.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

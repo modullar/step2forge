@@ -28,9 +28,9 @@ jobs:
         with:
           # No lock file is committed, so there is no key to cache on.
           enable-cache: false
-      - run: uv run --extra dev --extra service ruff check
-      - run: uv run --extra dev --extra service ruff format --check
-      - run: uv run --extra dev --extra service pytest -q
+      - run: uv run --extra dev --extra service --extra mcp ruff check
+      - run: uv run --extra dev --extra service --extra mcp ruff format --check
+      - run: uv run --extra dev --extra service --extra mcp pytest -q
       - name: Nothing in the tree that must not be published
         run: tools/prepublish_check.sh --tree-only
 

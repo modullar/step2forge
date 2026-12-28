@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- MCP server (`step2forge-mcp`): an AI assistant reads the bill of materials,
+  a part's geometry and features, and the healing report from STEP files on
+  disk, on the local kernel or through a step2forge service (`--service URL`).
+- Claude Code plugin (`plugin/`, listed by `.claude-plugin/marketplace.json`):
+  installs the MCP server and a skill for answering from it.
+
 ## [0.1.0] - 2026-12-19
 
 The first release.

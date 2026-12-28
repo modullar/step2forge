@@ -1,0 +1,15 @@
+{
+  "name": "step2forge",
+  "description": "step2forge for Claude: read STEP CAD files from a conversation.",
+  "owner": {
+    "name": "LoopForge Lab",
+    "url": "https://loopforgelab.com"
+  },
+  "plugins": [
+    {
+      "name": "step2forge",
+      "source": "./plugin",
+      "description": "Read STEP CAD files: the bill of materials, each part's geometry, holes and walls, and whether its solids are valid."
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 """Draw the README's figures from the sample models, with the package's own answers.
 
-Every part outline, hole colour, arrow and table row in ``docs/images`` comes
+Every part outline, face colour, arrow and table row in ``docs/images`` comes
 from reading a file in ``models/`` with step2forge: the bill of materials from
-the command line, the holes and their open sides from ``features`` and
-``hole_access``. Nothing is drawn by hand, so a figure cannot show what the
+the command line, the holes, walls and faces from ``features``, and the holes'
+open sides from ``hole_access``. Nothing is drawn by hand, so a figure cannot show what the
 package does not report. Needs the real kernel:
 
     docker run --rm -v "$PWD":/work -w /work step2forge-env \\
@@ -88,6 +88,11 @@ class SolidMesh:
     n_faces: int
     edges: list[tuple[np.ndarray, frozenset[int], bool]]  # polyline, faces, smooth
     holes: list[HoleMark] = field(default_factory=list)
+    shape: object = None  # the kernel's solid, for a figure that asks it more
+    unit_cm: float = 1.0
+    # Face index -> (colour, whether it keeps its colour in shadow), for a
+    # figure that colours faces by something other than their hole group.
+    paint: dict[int, tuple[str, bool]] = field(default_factory=dict)
 
 
 @dataclass
@@ -194,6 +199,8 @@ def _mesh_solid(solid, unit_cm: float, deflection: float) -> SolidMesh:
         len(faces),
         edges,
         holes,
+        solid,
+        unit_cm,
     )
 
 
@@ -282,6 +289,7 @@ class Picture:
     up: np.ndarray
     toward: np.ndarray  # the direction the camera looks along
     owner: np.ndarray  # instance index per pixel, -1 for none
+    depth: np.ndarray  # distance along ``toward`` of what shows per pixel (px), inf for none
 
     def place(self, point) -> tuple[float, float]:
         """Where a point of the model (mm) falls on the picture (px)."""
@@ -290,6 +298,13 @@ class Picture:
             float((p @ self.right - self.origin[0]) * self.scale),
             float((self.origin[1] - p @ self.up) * self.scale),
         )
+
+    def shows(self, point, slack: float = 6.0) -> bool:
+        """Whether nothing of the model stands in front of a point of it."""
+        x, y = (int(c) for c in self.place(point))
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            return False
+        return float(np.asarray(point) @ self.toward) * self.scale <= self.depth[y, x] + slack
 
     def anchor(self, instance: int) -> tuple[float, float]:
         """A visible pixel of an instance, the one nearest the middle of what shows."""
@@ -412,6 +427,9 @@ def render(
                 for f in hole.faces:
                     colours[f] = rgb(GROUP_COLOURS[hole.group % len(GROUP_COLOURS)])
                     marked[f] = True
+        for f, (colour, keeps) in solid.paint.items():
+            colours[f] = rgb(colour)
+            marked[f] = keeps
         bright.extend(marked)
         start = len(base_colour)
         base_colour.extend(colours)
@@ -511,7 +529,16 @@ def render(
     owners = np.array(owner_of + [-1])
     owner = owners[face_id[SS // 2 :: SS, SS // 2 :: SS]]
     return Picture(
-        _png(np.dstack([colour, alpha])), width, height, scale, origin, right, up, toward, owner
+        _png(np.dstack([colour, alpha])),
+        width,
+        height,
+        scale,
+        origin,
+        right,
+        up,
+        toward,
+        owner,
+        depth[SS // 2 :: SS, SS // 2 :: SS] / SS,
     )
 
 
@@ -814,10 +841,131 @@ def nist_figure() -> None:
     sheet.save("nist-ctc04-holes.svg")
 
 
+# The tool-sides figure: one colour per set of sides a hole is reached from.
+SIDE_COLOURS = ["#f59e0b", "#38bdf8", "#f2766f", "#a78bfa", "#f472b6", "#fde047"]
+WALL = "#b5dcc6"
+
+
+def _mm(value: float) -> str:
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+def _sides(group: dict) -> str:
+    """The sides a group's holes open on, as the legend names them."""
+    named = [d for d in group["directions"] if d != "other"]
+    return " and ".join(_minus(d) for d in named) if named else "an angle"
+
+
+def tool_sides_figure() -> None:
+    """NIST's FTC 07 as someone planning its machining reads it: every hole
+    coloured by the sides a tool reaches it from, and the faces of its one
+    thin wall tinted, with the thickness between them."""
+    [instance] = read_model(ROOT / "models" / "nist_ftc_07_asme1_rd.stp")
+    part = instance.part
+    [solid] = part.solids
+    mm = solid.unit_cm * 10.0
+    _faces, found = features.detect(solid.shape, solid.unit_cm)
+
+    wall = min(found.walls, key=lambda w: w.thickness)
+    wall_faces = {f for chain in wall.sides.values() for f in chain}
+    for f in wall_faces:
+        solid.paint[f] = (WALL, False)
+    side_sets: dict[str, list[dict]] = {}
+    for group in part.groups:
+        side_sets.setdefault(_sides(group), []).append(group)
+    colour_of = {name: SIDE_COLOURS[i % len(SIDE_COLOURS)] for i, name in enumerate(side_sets)}
+    for mark in solid.holes:
+        for f in mark.faces:
+            solid.paint[f] = (colour_of[_sides(part.groups[mark.group])], True)
+
+    total = sum(g["quantity"] for g in part.groups)
+    sheet = Sheet(
+        1280,
+        790,
+        f"The {total} holes of NIST test part FTC 07, coloured by the side a tool reaches "
+        "them from, on a part with one thin wall",
+    )
+    _heading(
+        sheet,
+        32,
+        f"{total} HOLES, {len(side_sets)} WAYS IN",
+        "NIST MBE PMI test model FTC 07: every hole coloured by the sides a tool reaches it from",
+    )
+    views = (
+        ("from the front", (-0.5, -0.6, -0.62), (0.0, 0.0, 1.0)),
+        ("from the back, turned over", (0.5, 0.6, 0.62), (0.0, 0.0, -1.0)),
+    )
+    m = instance.matrix
+    reach = max(np.ptp(solid.verts, axis=0))
+    for column, (label, toward, upward) in enumerate(views):
+        picture = render([instance], toward, 600, 380, margin=0.1, upward=upward)
+        left, top = 28 + column * 624, 92
+        sheet.picture(picture, left, top)
+        sheet.text(left + 300, 492, label, size=13, fill=MUTED, anchor="middle")
+        for mark in solid.holes:
+            colour = colour_of[_sides(part.groups[mark.group])]
+            ends = ((mark.high, mark.axis, mark.high_open), (mark.low, -mark.axis, mark.low_open))
+            for end, outward, is_open in ends:
+                way = m[:3, :3] @ outward
+                if not is_open or way @ picture.toward > -0.15:
+                    continue  # the other view shows the far side's arrows
+                mouth = m[:3, :3] @ end + m[:3, 3]
+                if not picture.shows(mouth):
+                    continue
+                tail = np.array(picture.place(mouth + way * reach * 0.1)) + (left, top)
+                head = np.array(picture.place(mouth + way * reach * 0.012)) + (left, top)
+                _arrow(sheet, tail, head, colour, False)
+
+    rows: list[tuple[str, str, str]] = []
+    for name, groups in side_sets.items():
+        count = sum(g["quantity"] for g in groups)
+        sizes = ", ".join(
+            f"Ø {_number(g['diameter_mm'])} × {g['quantity']}"
+            + ("" if g["through"] else f" blind {_number(g['depth_mm'])}")
+            for g in groups
+        )
+        rows.append((colour_of[name], f"{count} holes from {name}", f"{sizes} mm"))
+    sides = sorted(len(chain) for chain in wall.sides.values())
+    rows.append(
+        (
+            WALL,
+            f"One wall, {_mm(wall.thickness * mm)} mm thick",
+            f"{sides[0]} faces on one side, {sides[1]} on the other",
+        )
+    )
+    half = math.ceil(len(rows) / 2)
+    panel_height = 36 + 44 * half
+    sheet.add(f'<rect x="32" y="516" width="1216" height="{panel_height}" rx="12" fill="{PANEL}"/>')
+    for index, (colour, name, detail) in enumerate(rows):
+        x = 32 + 608 * (index // half)
+        y = 560 + 44 * (index % half)
+        swatch = f'x="{x + 22}" y="{y - 17}" width="18" height="18" rx="4"'
+        sheet.add(f'<rect {swatch} fill="{colour}"/>')
+        sheet.text(x + 52, y, name, size=16, weight=700)
+        sheet.text(x + 52, y + 19, detail, size=13, fill=MUTED, family=MONO)
+    y = 516 + panel_height + 34
+    box = " × ".join(_mm(c) for c in sorted(np.ptp(solid.verts, axis=0), reverse=True))
+    sheet.text(
+        32,
+        y,
+        f"A hole reached from two sides is through, from one side blind. The part's box is "
+        f"{box} mm.",
+        size=14,
+        fill=MUTED,
+    )
+    _credit(
+        sheet,
+        "Test model courtesy of NIST, which has not reviewed or endorsed step2forge. "
+        "Drawn by tools/make_readme_graphics.py",
+    )
+    sheet.save("ftc07-tool-sides.svg")
+
+
 def main() -> int:
     hero()
     hole_access_figure()
     nist_figure()
+    tool_sides_figure()
     return 0
 
 

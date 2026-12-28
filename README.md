@@ -14,7 +14,8 @@ with the OpenCASCADE kernel. It returns the bill of materials with quantities,
 plus the geometry a cost engineer asks about: volume, area, bounding box,
 holes and where they open, wall thickness, and the length unit the file
 declares, with how that unit was established and an override for a header that
-is wrong. It runs as a command line or as an HTTP service.
+is wrong. It runs as a command line, as an HTTP service, or as an
+[MCP server](#use-it-from-an-ai-assistant-mcp) for AI assistants.
 
 This is the bill of materials for `models/hero_assembly_mm.step`, a small
 bearing block in this repository (the columns after the volume are left out
@@ -127,7 +128,13 @@ And all 58 holes of CTC 04 in their seven groups:
 
 ![NIST test part CTC 04 from above and turned over, every hole coloured by the group step2forge puts it in, with each group's diameter, quantity, depth and tool direction](docs/images/nist-ctc04-holes.svg)
 
-The three figures are drawn from the package's own output by
+And a housing as someone planning its machining reads it, NIST's FTC 07:
+its 27 holes coloured by the sides a tool reaches them from, five ways in
+all, on the one 5.08 mm wall the part is made of:
+
+![NIST test part FTC 07 from the front and from the back, each hole coloured by the sides a tool reaches it from, with an arrow on every side it opens on and the faces of its one thin wall tinted](docs/images/ftc07-tool-sides.svg)
+
+The four figures are drawn from the package's own output by
 `tools/make_readme_graphics.py`.
 
 ### Feature listing (`/features`)
@@ -185,6 +192,7 @@ The other codes are `ambiguous_part`, `multi_solid_leaf`, `not_a_solid` and
 | Conda | conda or mamba | the package in a local environment |
 | Command line | either of the above | JSON, CSV and GLB files |
 | HTTP | the service running | the same JSON over `POST` |
+| MCP | either of the above, or a service address | tools for an AI assistant |
 
 **Docker.** Build the image from this repository and start the service:
 
@@ -237,6 +245,76 @@ conda activate step2forge
 pip install --no-deps -e .
 step2forge models/hero_assembly_mm.step --json hero.json
 uvicorn step2forge.service:app --port 8100
+```
+
+## Use it from an AI assistant (MCP)
+
+`step2forge-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io)
+server. An assistant that speaks MCP (Claude, Cursor and others) starts it as
+a command and can then answer questions such as "which parts in
+`/path/to/gearbox.step` have blind holes?" from the file itself. Give it the
+file's absolute path.
+
+| Tool | Gives |
+| --- | --- |
+| `read_bill_of_materials` | the assembly tree and the rollup, with quantities, volumes and masses |
+| `read_part_geometry` | one part's box, areas, thickness estimates and grouped holes |
+| `list_features` | one part's holes, walls and largest faces, each with an id |
+| `check_solids` | the healing report, per part |
+
+All four only read.
+
+**In Claude Code, as a plugin.** Two lines install the server and a skill that
+tells Claude how to answer from it. It needs [uv](https://docs.astral.sh/uv/):
+
+```
+/plugin marketplace add modullar/step2forge
+/plugin install step2forge@step2forge
+```
+
+The plugin asks which step2forge service to use, and every file Claude reads
+is uploaded to it. The default is the hosted reader behind
+[loopforgelab.com/step2forge](https://loopforgelab.com/step2forge/), which
+deletes a file once it has answered and reads up to 20 an hour per visitor. To
+keep files on your machine, start the Docker service from [Run it](#run-it)
+and answer `http://localhost:8100`.
+
+**In any other client**, add the server yourself and choose where the reading
+happens:
+
+**On your machine, with Docker.** Files stay on it. Build the image as above,
+then mount the folder that holds your models at the same path, so the paths
+you give the assistant are the paths the server sees. In Claude Code:
+
+```sh
+claude mcp add step2forge -- docker run -i --rm -v "$HOME/cad:$HOME/cad:ro" step2forge step2forge-mcp
+```
+
+**On your machine, with conda.** In the environment from [Run it](#run-it),
+the command is `step2forge-mcp`, with no arguments.
+
+**Through a service, with nothing to install but
+[uv](https://docs.astral.sh/uv/).** Every file the assistant reads is uploaded
+to the address you give. The one below is the hosted reader behind
+[loopforgelab.com/step2forge](https://loopforgelab.com/step2forge/), which
+deletes a file once it has answered and reads up to 20 an hour per visitor:
+
+```sh
+claude mcp add step2forge -- uvx --from "step2forge[mcp] @ git+https://github.com/modullar/step2forge" \
+  step2forge-mcp --service https://extract.loopforgelab.com
+```
+
+If the first start stalls on `Building cryptography` (an Intel build of uv on a
+Mac does this), add `--no-build-package cryptography` after `uvx`.
+
+Clients configured with a JSON file take the same command:
+
+```json
+{"mcpServers": {"step2forge": {
+  "command": "uvx",
+  "args": ["--from", "step2forge[mcp] @ git+https://github.com/modullar/step2forge",
+           "step2forge-mcp", "--service", "https://extract.loopforgelab.com"]
+}}}
 ```
 
 ## Output

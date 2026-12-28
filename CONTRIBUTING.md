@@ -16,7 +16,7 @@ when pythonocc-core is not installed, so the pure logic runs on any Python
 3.11 or later. Every test that needs the real kernel skips here by design.
 
 ```sh
-uv run --extra dev --extra service pytest -q
+uv run --extra dev --extra service --extra mcp pytest -q
 ```
 
 **Real-kernel lane.** The whole suite against pythonocc-core 7.8.1. Here a
@@ -43,8 +43,8 @@ The last line of the output must show no `skipped`.
 ## Lint and format
 
 ```sh
-uv run --extra dev --extra service ruff check
-uv run --extra dev --extra service ruff format --check
+uv run --extra dev --extra service --extra mcp ruff check
+uv run --extra dev --extra service --extra mcp ruff format --check
 ```
 
 ## Adding a sample model

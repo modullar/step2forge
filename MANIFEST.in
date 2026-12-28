@@ -6,4 +6,6 @@ graft docs
 graft models
 graft tests
 graft tools
+graft plugin
+graft .claude-plugin
 global-exclude __pycache__ *.py[cod] .DS_Store

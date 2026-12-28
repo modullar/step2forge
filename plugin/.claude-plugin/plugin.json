@@ -1,0 +1,32 @@
+{
+  "name": "step2forge",
+  "displayName": "step2forge",
+  "version": "0.1.0",
+  "description": "Read STEP CAD files: the bill of materials, each part's geometry, holes and walls, and whether its solids are valid. Files are uploaded to the step2forge service you choose to be read.",
+  "author": { "name": "LoopForge Lab", "url": "https://loopforgelab.com" },
+  "homepage": "https://loopforgelab.com/step2forge/",
+  "repository": "https://github.com/modullar/step2forge",
+  "license": "Apache-2.0",
+  "keywords": ["STEP", "CAD", "bill of materials", "geometry", "manufacturing"],
+  "userConfig": {
+    "service_url": {
+      "type": "string",
+      "title": "step2forge service",
+      "description": "Every STEP file Claude reads is uploaded to this address. The default is the hosted reader behind loopforgelab.com/step2forge, which deletes a file once it has answered and reads up to 20 an hour per visitor. To keep files on your machine, run the Docker image and enter http://localhost:8100.",
+      "default": "https://extract.loopforgelab.com",
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "step2forge": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "step2forge[mcp] @ git+https://github.com/modullar/step2forge",
+        "step2forge-mcp",
+        "--service",
+        "${user_config.service_url}"
+      ]
+    }
+  }
+}
